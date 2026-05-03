@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Hash, Volume2, ChevronDown, Inbox, Bell, Pin, Users, Search, HelpCircle, Smile, PlusCircle, Gift } from "lucide-react";
+import { Hash, Volume2, ChevronDown, Inbox, Bell, Pin, Users, Search, HelpCircle, Smile, PlusCircle, Gift, Zap } from "lucide-react";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -157,6 +157,47 @@ function messagesToRaw(messages: ParsedMessage[]): string {
     .join("\n");
 }
 
+// ── Demo conversation ───────────────────────────────────────────────────────
+
+const DEMO_RAW = `[09:03] maya: ok so i just woke up and apparently i missed like 200 messages last night lol
+[09:04] maya: can someone pls tell me what happened
+[09:05] alex: lmao ok so basically
+[09:05] alex: we had the investor call, dan loved the pivot idea, jess had a meltdown about the UI timeline, and then we all agreed to ship something by thursday
+[09:06] maya: wait thursday?? that's in 3 days
+[09:06] jess: yep 😬
+[09:07] maya: ok cool cool cool. no panic. totally fine
+[09:07] alex: lol ur fine
+[09:08] jess: honestly though this is what i was saying last month — we need a better way to catch up on these convos
+[09:08] jess: i missed half the context yesterday bc i joined the call late
+[09:09] alex: same tbh. i had to scroll back through like 300 msgs to figure out what got decided
+[09:10] maya: wait what if we just... built that
+[09:10] maya: like paste the messages, get a summary + what needs to happen
+[09:11] alex: bro we're already building too much
+[09:11] jess: no wait i kinda like this
+[09:12] jess: think about it — you join late, you missed stuff, you just dump the chat log in and boom you know what's going on
+[09:12] alex: i mean yeah that would've saved me like 20 min this morning
+[09:13] maya: and the ai just pulls out the action items too
+[09:13] maya: like "alex needs to finish auth by wed, jess needs to deliver mocks"
+[09:14] alex: ok that's actually useful
+[09:14] alex: idk why i pushed back lol
+[09:15] jess: what do we even call it
+[09:15] maya: something like... catch-up? recap?
+[09:16] alex: those are boring
+[09:16] jess: "what's the info" lol
+[09:17] maya: wait
+[09:17] maya: winfo
+[09:17] alex: ...that's kinda sick actually
+[09:18] jess: lmaooo it works
+[09:18] maya: ok we're calling it winfo. done. next
+[09:19] alex: should we scope it down tho? like just summaries first, no action items
+[09:20] jess: no i think action items are the whole point
+[09:20] jess: the summary is whatever. the "here's what YOU need to do" is the value
+[09:21] maya: agree with jess
+[09:21] alex: ok ok fair
+[09:22] alex: thursday is going to be rough
+[09:23] jess: we got this. probably
+[09:23] maya: love the confidence`;
+
 // ── Simulated channel list ──────────────────────────────────────────────────
 
 const CHANNELS = [
@@ -178,6 +219,13 @@ export function DiscordWindow({ onTextChange }: DiscordWindowProps) {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  const loadDemo = useCallback(() => {
+    const parsed = parseMessages(DEMO_RAW);
+    setMessages(parsed);
+    onTextChange(messagesToRaw(parsed));
+    setDraftInput("");
+  }, [onTextChange]);
 
   const handlePaste = useCallback(
     (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
@@ -310,7 +358,18 @@ export function DiscordWindow({ onTextChange }: DiscordWindowProps) {
               <div className="h-4 w-px bg-[#3f4147] mx-1" />
               <span className="text-xs text-[#949ba4]">Simulated channel</span>
             </div>
-            <div className="flex items-center gap-3 text-[#949ba4]">
+            <div className="flex items-center gap-2 text-[#949ba4]">
+              <button
+                onClick={loadDemo}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold transition-all hover:opacity-90 active:scale-95"
+                style={{ background: "#5865f2", color: "#fff" }}
+                data-testid="load-demo"
+                title="Load a realistic startup demo conversation"
+              >
+                <Zap className="size-3" />
+                Load Demo Chat
+              </button>
+              <div className="w-px h-4 bg-[#3f4147]" />
               <Bell className="size-4 cursor-pointer hover:text-white transition-colors" />
               <Pin className="size-4 cursor-pointer hover:text-white transition-colors" />
               <Users className="size-4 cursor-pointer hover:text-white transition-colors" />
@@ -326,20 +385,33 @@ export function DiscordWindow({ onTextChange }: DiscordWindowProps) {
             style={{ background: "#313338" }}
           >
             {isEmpty ? (
-              <div className="flex flex-col items-center justify-center h-full gap-4 text-center px-6">
+              <div className="flex flex-col items-center justify-center h-full gap-5 text-center px-8">
                 <div
                   className="size-14 rounded-full flex items-center justify-center"
                   style={{ background: "#5865f2" }}
                 >
                   <Hash className="size-7 text-white" />
                 </div>
-                <div>
-                  <p className="font-bold text-xl text-white mb-1">Welcome to #general!</p>
-                  <p className="text-[#949ba4] text-sm leading-relaxed max-w-sm">
-                    Paste your Discord messages in the input below to simulate and analyze them. Supports{" "}
-                    <code className="text-[#dbdee1] bg-[#2b2d31] px-1 rounded text-xs">[HH:MM] Name: message</code> format.
+                <div className="space-y-1.5">
+                  <p className="font-bold text-xl text-white">Welcome to #general!</p>
+                  <p className="text-[#949ba4] text-sm leading-relaxed max-w-xs">
+                    Paste your chat log in the input below, or try a built-in startup demo to see how it works.
                   </p>
                 </div>
+                <button
+                  onClick={loadDemo}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all hover:opacity-90 active:scale-95 shadow-lg"
+                  style={{ background: "#5865f2", color: "#fff" }}
+                  data-testid="load-demo-empty"
+                >
+                  <Zap className="size-4" />
+                  Load Startup Demo Chat
+                </button>
+                <p className="text-[10px] text-[#949ba4]">
+                  or paste any log in{" "}
+                  <code className="text-[#dbdee1] bg-[#2b2d31] px-1 rounded">[HH:MM] Name: message</code>{" "}
+                  format below
+                </p>
               </div>
             ) : (
               <>
