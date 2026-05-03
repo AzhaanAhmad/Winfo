@@ -5,18 +5,26 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  AnalysisResult,
+  AnalyzeMessagesBody,
+  ErrorResponse,
+  HealthStatus,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +107,90 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * Uses AI to summarize messages, extract action points, and identify key people
+ * @summary Analyze chat messages
+ */
+export const getAnalyzeMessagesUrl = () => {
+  return `/api/winfo/analyze`;
+};
+
+export const analyzeMessages = async (
+  analyzeMessagesBody: AnalyzeMessagesBody,
+  options?: RequestInit,
+): Promise<AnalysisResult> => {
+  return customFetch<AnalysisResult>(getAnalyzeMessagesUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(analyzeMessagesBody),
+  });
+};
+
+export const getAnalyzeMessagesMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeMessages>>,
+    TError,
+    { data: BodyType<AnalyzeMessagesBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof analyzeMessages>>,
+  TError,
+  { data: BodyType<AnalyzeMessagesBody> },
+  TContext
+> => {
+  const mutationKey = ["analyzeMessages"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof analyzeMessages>>,
+    { data: BodyType<AnalyzeMessagesBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return analyzeMessages(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AnalyzeMessagesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof analyzeMessages>>
+>;
+export type AnalyzeMessagesMutationBody = BodyType<AnalyzeMessagesBody>;
+export type AnalyzeMessagesMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Analyze chat messages
+ */
+export const useAnalyzeMessages = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof analyzeMessages>>,
+    TError,
+    { data: BodyType<AnalyzeMessagesBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof analyzeMessages>>,
+  TError,
+  { data: BodyType<AnalyzeMessagesBody> },
+  TContext
+> => {
+  return useMutation(getAnalyzeMessagesMutationOptions(options));
+};

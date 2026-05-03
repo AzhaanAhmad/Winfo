@@ -14,3 +14,38 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Uses AI to summarize messages, extract action points, and identify key people
+ * @summary Analyze chat messages
+ */
+export const AnalyzeMessagesBody = zod.object({
+  messages: zod.string().describe("Raw pasted chat messages text"),
+});
+
+export const AnalyzeMessagesResponse = zod.object({
+  summary: zod.string(),
+  actionPoints: zod.array(
+    zod.object({
+      text: zod.string(),
+      person: zod.string().nullable(),
+      timestamp: zod.string().nullable(),
+    }),
+  ),
+  people: zod.array(
+    zod.object({
+      name: zod.string(),
+      messageCount: zod.number(),
+      firstSeen: zod.string().nullable(),
+      lastSeen: zod.string().nullable(),
+    }),
+  ),
+  messages: zod.array(
+    zod.object({
+      author: zod.string(),
+      content: zod.string(),
+      timestamp: zod.string().nullable(),
+    }),
+  ),
+  analyzedAt: zod.string(),
+});

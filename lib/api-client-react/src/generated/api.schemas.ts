@@ -8,3 +8,44 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface AnalyzeMessagesBody {
+  /** Raw pasted chat messages text */
+  messages: string;
+}
+
+export interface ActionPoint {
+  text: string;
+  /** @nullable */
+  person: string | null;
+  /** @nullable */
+  timestamp: string | null;
+}
+
+export interface Person {
+  name: string;
+  messageCount: number;
+  /** @nullable */
+  firstSeen: string | null;
+  /** @nullable */
+  lastSeen: string | null;
+}
+
+export interface MessageEntry {
+  author: string;
+  content: string;
+  /** @nullable */
+  timestamp: string | null;
+}
+
+export interface AnalysisResult {
+  summary: string;
+  actionPoints: ActionPoint[];
+  people: Person[];
+  messages: MessageEntry[];
+  analyzedAt: string;
+}
+
+export interface ErrorResponse {
+  error: string;
+}

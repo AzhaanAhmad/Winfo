@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: winfo
+    description: Winfo chat analysis operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /winfo/analyze:
+    post:
+      operationId: analyzeMessages
+      tags: [winfo]
+      summary: Analyze chat messages
+      description: Uses AI to summarize messages, extract action points, and identify key people
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeMessagesBody"
+      responses:
+        "200":
+          description: Analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisResult"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +63,90 @@ components:
       required:
         - status
 
+    AnalyzeMessagesBody:
+      type: object
+      properties:
+        messages:
+          type: string
+          description: Raw pasted chat messages text
+      required:
+        - messages
+
+    ActionPoint:
+      type: object
+      properties:
+        text:
+          type: string
+        person:
+          type: ["string", "null"]
+        timestamp:
+          type: ["string", "null"]
+      required:
+        - text
+        - person
+        - timestamp
+
+    Person:
+      type: object
+      properties:
+        name:
+          type: string
+        messageCount:
+          type: integer
+        firstSeen:
+          type: ["string", "null"]
+        lastSeen:
+          type: ["string", "null"]
+      required:
+        - name
+        - messageCount
+        - firstSeen
+        - lastSeen
+
+    MessageEntry:
+      type: object
+      properties:
+        author:
+          type: string
+        content:
+          type: string
+        timestamp:
+          type: ["string", "null"]
+      required:
+        - author
+        - content
+        - timestamp
+
+    AnalysisResult:
+      type: object
+      properties:
+        summary:
+          type: string
+        actionPoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActionPoint"
+        people:
+          type: array
+          items:
+            $ref: "#/components/schemas/Person"
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/MessageEntry"
+        analyzedAt:
+          type: string
+      required:
+        - summary
+        - actionPoints
+        - people
+        - messages
+        - analyzedAt
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
