@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { subMinutes, isAfter, parseISO, format } from "date-fns";
 import {
   FileText,
@@ -9,6 +9,8 @@ import {
   Filter,
   ChevronDown,
   Eye,
+  MessageSquare,
+  X,
 } from "lucide-react";
 import { AnalysisResult } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -39,23 +41,37 @@ const cardVariants = {
   }),
 };
 
+const AVATAR_PALETTE = [
+  "bg-[#5865f2]", "bg-[#eb459e]", "bg-[#57f287] text-black",
+  "bg-[#fee75c] text-black", "bg-[#ed4245]", "bg-[#00b0f4]",
+  "bg-[#f47b67]", "bg-[#3ba55c]",
+];
+
+function avatarClass(name: string) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
+}
+
 export function ResultsDashboard({ data }: ResultsDashboardProps) {
   const [focusMode, setFocusMode] = useState(false);
   const [personFilter, setPersonFilter] = useState("all");
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
 
+  const isPersonFiltered = personFilter !== "all";
+
   const peopleOptions = ["all", ...data.people.map((p) => p.name)];
 
   const filteredActionPoints = useMemo(() => {
     return data.actionPoints.filter((ap) => {
-      if (personFilter !== "all" && ap.person !== personFilter) return false;
+      if (isPersonFiltered && ap.person?.toLowerCase() !== personFilter.toLowerCase()) return false;
       return true;
     });
-  }, [data.actionPoints, personFilter]);
+  }, [data.actionPoints, personFilter, isPersonFiltered]);
 
   const filteredMessages = useMemo(() => {
     return data.messages.filter((msg) => {
-      if (personFilter !== "all" && msg.author !== personFilter) return false;
+      if (isPersonFiltered && msg.author?.toLowerCase() !== personFilter.toLowerCase()) return false;
       if (timeFilter !== "all" && msg.timestamp) {
         const refTime = parseISO(data.analyzedAt);
         const limitTime = subMinutes(refTime, parseInt(timeFilter));
@@ -68,7 +84,16 @@ export function ResultsDashboard({ data }: ResultsDashboardProps) {
       }
       return true;
     });
-  }, [data.messages, personFilter, timeFilter, data.analyzedAt]);
+  }, [data.messages, personFilter, isPersonFiltered, timeFilter, data.analyzedAt]);
+
+  const filteredPeople = useMemo(() => {
+    if (!isPersonFiltered) return data.people;
+    return data.people.filter((p) => p.name.toLowerCase() === personFilter.toLowerCase());
+  }, [data.people, personFilter, isPersonFiltered]);
+
+  const selectedPerson = isPersonFiltered
+    ? data.people.find((p) => p.name.toLowerCase() === personFilter.toLowerCase())
+    : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -102,12 +127,12 @@ export function ResultsDashboard({ data }: ResultsDashboardProps) {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  variant="outline"
+                  variant={isPersonFiltered ? "default" : "outline"}
                   size="sm"
                   className="h-7 text-xs gap-1 border-dashed"
                   data-testid="filter-person"
                 >
-                  {personFilter === "all" ? "All people" : personFilter}
+                  {isPersonFiltered ? personFilter : "All people"}
                   <ChevronDown className="size-3 opacity-50" />
                 </Button>
               </DropdownMenuTrigger>
@@ -154,6 +179,18 @@ export function ResultsDashboard({ data }: ResultsDashboardProps) {
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Active filter pill */}
+            {isPersonFiltered && (
+              <button
+                onClick={() => setPersonFilter("all")}
+                className="flex items-center gap-1 h-7 px-2 rounded-md bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition-colors"
+                data-testid="clear-filter"
+              >
+                <X className="size-3" />
+                Clear
+              </button>
+            )}
           </div>
         </div>
 
@@ -162,11 +199,45 @@ export function ResultsDashboard({ data }: ResultsDashboardProps) {
         </span>
       </div>
 
+      {/* ── Active filter banner ── */}
+      <AnimatePresence>
+        {isPersonFiltered && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="flex items-center gap-3 px-4 py-2.5 rounded-lg border border-primary/30 bg-primary/5 text-sm">
+              <div
+                className={`size-7 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0 ${avatarClass(personFilter)}`}
+              >
+                {personFilter.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="flex-1">
+                <span className="font-semibold text-foreground">{personFilter}</span>
+                <span className="text-muted-foreground ml-1.5">
+                  — {filteredMessages.length} message{filteredMessages.length !== 1 ? "s" : ""}
+                  {selectedPerson && ` · ${filteredActionPoints.length} action point${filteredActionPoints.length !== 1 ? "s" : ""}`}
+                </span>
+              </div>
+              <button
+                onClick={() => setPersonFilter("all")}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Clear filter"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* ── Cards ── */}
       <div className="flex flex-col gap-4">
 
-        {/* 1. Summary — hidden in focus mode */}
-        {!focusMode && (
+        {/* 1. Summary — hidden in focus mode and when person is filtered */}
+        {!focusMode && !isPersonFiltered && (
           <motion.div custom={0} variants={cardVariants} initial="hidden" animate="show">
             <Card className="border-border shadow-sm">
               <CardHeader className="pb-3 pt-5 px-5">
@@ -189,7 +260,72 @@ export function ResultsDashboard({ data }: ResultsDashboardProps) {
           </motion.div>
         )}
 
-        {/* 2. Action Points */}
+        {/* 2. Person's Messages — shown ONLY when filtering by a specific person */}
+        <AnimatePresence>
+          {isPersonFiltered && (
+            <motion.div
+              key={`messages-${personFilter}`}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <Card className="border-primary/30 shadow-sm shadow-primary/5">
+                <CardHeader className="pb-3 pt-5 px-5">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <div className="size-7 rounded-md bg-primary/10 flex items-center justify-center">
+                        <MessageSquare className="size-3.5 text-primary" />
+                      </div>
+                      {personFilter}'s Messages
+                    </CardTitle>
+                    <Badge variant="secondary" className="text-xs tabular-nums">
+                      {filteredMessages.length}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="px-5 pb-5">
+                  {filteredMessages.length === 0 ? (
+                    <div className="py-8 flex flex-col items-center justify-center text-center text-muted-foreground border-2 border-dashed border-border rounded-lg">
+                      <MessageSquare className="size-6 mb-2 opacity-20" />
+                      <p className="text-sm">No messages found for {personFilter}.</p>
+                      <p className="text-xs mt-1 opacity-60">
+                        The name in the filter may not exactly match what the AI detected.
+                      </p>
+                    </div>
+                  ) : (
+                    <ol className="space-y-2" data-testid="person-messages">
+                      {filteredMessages.map((msg, i) => (
+                        <li
+                          key={i}
+                          className="flex gap-3 p-3 rounded-lg bg-muted/40 hover:bg-muted/70 transition-colors"
+                          data-testid={`person-message-${i}`}
+                        >
+                          <span className="text-xs text-muted-foreground font-mono tabular-nums pt-0.5 select-none w-5 text-right flex-shrink-0">
+                            {i + 1}
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm leading-relaxed text-foreground break-words">
+                              {msg.content}
+                            </p>
+                            {msg.timestamp && (
+                              <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1 font-mono">
+                                <Clock className="size-2.5" />
+                                {msg.timestamp}
+                              </p>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </CardContent>
+              </Card>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* 3. Action Points */}
         <motion.div custom={1} variants={cardVariants} initial="hidden" animate="show">
           <Card className={`border-border shadow-sm ${focusMode ? "border-primary/40 shadow-primary/10" : ""}`}>
             <CardHeader className="pb-3 pt-5 px-5">
@@ -199,6 +335,11 @@ export function ResultsDashboard({ data }: ResultsDashboardProps) {
                     <CheckSquare className="size-3.5 text-primary" />
                   </div>
                   Action Points
+                  {isPersonFiltered && (
+                    <span className="text-xs font-normal text-muted-foreground ml-1">
+                      for {personFilter}
+                    </span>
+                  )}
                 </CardTitle>
                 <Badge variant="secondary" className="text-xs tabular-nums">
                   {filteredActionPoints.length}
@@ -209,7 +350,11 @@ export function ResultsDashboard({ data }: ResultsDashboardProps) {
               {filteredActionPoints.length === 0 ? (
                 <div className="py-8 flex flex-col items-center justify-center text-center text-muted-foreground border-2 border-dashed border-border rounded-lg">
                   <CheckSquare className="size-6 mb-2 opacity-20" />
-                  <p className="text-sm">No action points match your filter.</p>
+                  <p className="text-sm">
+                    {isPersonFiltered
+                      ? `No action points assigned to ${personFilter}.`
+                      : "No action points match your filter."}
+                  </p>
                 </div>
               ) : (
                 <ul className="space-y-2">
@@ -244,7 +389,7 @@ export function ResultsDashboard({ data }: ResultsDashboardProps) {
           </Card>
         </motion.div>
 
-        {/* 3. People — hidden in focus mode */}
+        {/* 4. People — hidden in focus mode; filtered to selected person when active */}
         {!focusMode && (
           <motion.div custom={2} variants={cardVariants} initial="hidden" animate="show">
             <Card className="border-border shadow-sm">
@@ -257,24 +402,33 @@ export function ResultsDashboard({ data }: ResultsDashboardProps) {
                     People
                   </CardTitle>
                   <Badge variant="secondary" className="text-xs tabular-nums">
-                    {data.people.length}
+                    {filteredPeople.length}
                   </Badge>
                 </div>
               </CardHeader>
               <CardContent className="px-5 pb-5">
                 <div className="divide-y divide-border">
-                  {data.people.map((person, i) => (
+                  {filteredPeople.map((person, i) => (
                     <div
                       key={i}
                       className="flex items-center justify-between py-3 first:pt-0 last:pb-0"
                       data-testid={`person-${person.name}`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="size-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-foreground border border-border flex-shrink-0">
+                        <div
+                          className={`size-8 rounded-full flex items-center justify-center text-xs font-bold text-white flex-shrink-0 ${avatarClass(person.name)}`}
+                        >
                           {person.name.slice(0, 2).toUpperCase()}
                         </div>
                         <div>
-                          <p className="text-sm font-medium leading-none">{person.name}</p>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-medium leading-none">{person.name}</p>
+                            {isPersonFiltered && (
+                              <Badge className="text-[10px] h-4 px-1" variant="default">
+                                filtered
+                              </Badge>
+                            )}
+                          </div>
                           <p className="text-xs text-muted-foreground mt-1">
                             {person.messageCount} message{person.messageCount !== 1 ? "s" : ""}
                           </p>
@@ -297,22 +451,19 @@ export function ResultsDashboard({ data }: ResultsDashboardProps) {
                     </div>
                   ))}
                 </div>
+
+                {/* Show all people button when filtered */}
+                {isPersonFiltered && data.people.length > 1 && (
+                  <button
+                    onClick={() => setPersonFilter("all")}
+                    className="mt-3 w-full text-xs text-muted-foreground hover:text-foreground transition-colors py-2 border border-dashed border-border rounded-lg"
+                  >
+                    Show all {data.people.length} people
+                  </button>
+                )}
               </CardContent>
             </Card>
           </motion.div>
-        )}
-
-        {/* Message log count indicator */}
-        {!focusMode && filteredMessages.length > 0 && (
-          <motion.p
-            custom={3}
-            variants={cardVariants}
-            initial="hidden"
-            animate="show"
-            className="text-xs text-muted-foreground text-center pb-2"
-          >
-            {filteredMessages.length} message{filteredMessages.length !== 1 ? "s" : ""} in filtered view
-          </motion.p>
         )}
       </div>
     </div>
