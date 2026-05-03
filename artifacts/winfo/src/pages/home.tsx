@@ -9,9 +9,13 @@ import {
   RotateCcw,
   MessageSquare,
   Hash,
+  FileText,
+  CheckSquare,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 import { ResultsDashboard } from "@/components/results-dashboard";
 import { DiscordWindow } from "@/components/discord-window";
 import { useToast } from "@/hooks/use-toast";
@@ -23,6 +27,20 @@ const PLACEHOLDER = `[14:32] Sarah: Hey team, we need to finalize the Q3 roadmap
 [14:42] John: Also, we need to schedule the all-hands for next week. Who's coordinating?
 [14:45] Mike: I can set that up. Should I invite the design team too?
 [14:47] Sarah: Yes, definitely include design. Let's aim for Tuesday at 2pm.`;
+
+const MOCK_ACTION_POINTS = [
+  { person: "alex", text: "Finish auth module by Wednesday" },
+  { person: "jess", text: "Deliver UI mocks before Thursday ship" },
+  { person: "maya", text: "Send investor follow-up by EOD" },
+];
+
+const MOCK_PEOPLE = ["maya", "alex", "jess"];
+
+const AVATAR_COLORS: Record<string, string> = {
+  maya: "#eb459e",
+  alex: "#5865f2",
+  jess: "#57f287",
+};
 
 type InputMode = "plain" | "discord";
 
@@ -73,66 +91,184 @@ export default function Home() {
 
       {/* ── Sticky nav ── */}
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
             <div className="size-7 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
               <Sparkles className="size-3.5 text-primary-foreground" />
             </div>
             <span className="font-bold text-sm tracking-tight">Winfo</span>
           </div>
-          <Button size="sm" variant="outline" onClick={scrollToTool} className="gap-1.5 text-xs">
-            Try Now
-            <ChevronRight className="size-3" />
-          </Button>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-muted-foreground hidden sm:block">Discord · Slack · Teams</span>
+            <Button size="sm" variant="outline" onClick={scrollToTool} className="gap-1.5 text-xs">
+              Try Now
+              <ChevronRight className="size-3" />
+            </Button>
+          </div>
         </div>
       </nav>
 
-      {/* ── Hero section ── */}
-      <section className="min-h-[100dvh] flex flex-col items-center justify-center text-center px-6 relative">
+      {/* ── Hero section — two-column SaaS layout ── */}
+      <section className="min-h-[100dvh] flex flex-col justify-center relative pt-14">
+        {/* Background glows */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-primary/5 blur-3xl" />
+          <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-primary/6 blur-[120px]" />
+          <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full bg-primary/4 blur-[100px]" />
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="relative max-w-3xl mx-auto space-y-6"
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/30 bg-primary/5 text-primary text-xs font-medium">
-            <Sparkles className="size-3" />
-            AI-powered chat intelligence
-          </div>
+        <div className="max-w-7xl mx-auto w-full px-6 md:px-12 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center py-20 relative">
 
-          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.05]">
-            Winfo
-            <br />
-            <span className="text-primary">What's the Info</span>
-          </h1>
+          {/* ── Left: Copy ── */}
+          <motion.div
+            initial={{ opacity: 0, x: -24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-col gap-6"
+          >
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-primary/30 bg-primary/5 text-primary text-xs font-semibold w-fit">
+              <Sparkles className="size-3" />
+              AI-powered chat intelligence
+            </div>
 
-          <p className="text-xl sm:text-2xl text-muted-foreground font-medium max-w-xl mx-auto leading-snug">
-            Turn unread messages into structured decisions.
-          </p>
+            <div className="space-y-3">
+              <h1 className="text-5xl sm:text-6xl xl:text-7xl font-bold tracking-tight leading-[1.05]">
+                Winfo
+                <br />
+                <span className="text-primary">What's the Info</span>
+              </h1>
+              <p className="text-lg sm:text-xl text-muted-foreground font-medium leading-snug max-w-lg">
+                Turn unread messages into structured decisions — designed for Discord and chat platforms
+              </p>
+            </div>
 
-          <p className="text-base text-muted-foreground/70 max-w-lg mx-auto leading-relaxed">
-            Paste raw chat logs from Discord, Slack, or any platform. Winfo
-            instantly surfaces your summary, action points, and the key people
-            driving the conversation.
-          </p>
+            <p className="text-sm text-muted-foreground/70 leading-relaxed max-w-md">
+              Paste raw chat logs from any platform. Winfo instantly surfaces
+              your summary, action points, and the key people driving the conversation.
+            </p>
 
-          <div className="flex items-center justify-center gap-3 pt-2">
-            <Button
-              size="lg"
-              onClick={scrollToTool}
-              className="gap-2 rounded-full px-8 shadow-lg shadow-primary/20"
-              data-testid="button-try-now"
-            >
-              Try Now
-              <ChevronRight className="size-4" />
-            </Button>
-          </div>
-        </motion.div>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button
+                size="lg"
+                onClick={scrollToTool}
+                className="gap-2 rounded-full px-8 shadow-lg shadow-primary/20"
+                data-testid="button-try-now"
+              >
+                Try It Free
+                <ChevronRight className="size-4" />
+              </Button>
+              <span className="text-xs text-muted-foreground">No account needed</span>
+            </div>
 
+            {/* Platform pills */}
+            <div className="flex flex-wrap gap-2 pt-1">
+              {["Discord", "Slack", "Teams", "Telegram", "Any chat"].map((p) => (
+                <span
+                  key={p}
+                  className="text-[11px] px-2.5 py-1 rounded-full border border-border bg-muted/50 text-muted-foreground font-medium"
+                >
+                  {p}
+                </span>
+              ))}
+            </div>
+          </motion.div>
+
+          {/* ── Right: product preview card ── */}
+          <motion.div
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.7, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+            className="relative"
+          >
+            {/* Subtle glow behind card */}
+            <div className="absolute inset-0 bg-primary/8 blur-3xl rounded-3xl scale-90" />
+
+            <div className="relative rounded-2xl border border-border bg-card shadow-2xl shadow-black/20 overflow-hidden">
+              {/* Card top bar */}
+              <div className="flex items-center gap-2 px-5 py-3.5 border-b border-border bg-muted/30">
+                <div className="flex gap-1.5">
+                  <div className="size-2.5 rounded-full bg-muted-foreground/20" />
+                  <div className="size-2.5 rounded-full bg-muted-foreground/20" />
+                  <div className="size-2.5 rounded-full bg-muted-foreground/20" />
+                </div>
+                <div className="flex-1 flex items-center justify-center gap-2">
+                  <div className="size-1.5 rounded-full bg-primary animate-pulse" />
+                  <span className="text-[11px] text-muted-foreground font-medium">Analysis complete</span>
+                </div>
+                <span className="text-[10px] text-muted-foreground font-mono">09:23</span>
+              </div>
+
+              <div className="p-5 space-y-4">
+                {/* Summary */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="size-6 rounded-md bg-primary/10 flex items-center justify-center">
+                      <FileText className="size-3 text-primary" />
+                    </div>
+                    <span className="text-xs font-semibold text-foreground">Summary</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground leading-relaxed pl-8">
+                    Team agreed to ship Winfo by Thursday. Investor call went well — dan is excited about the pivot. Name and core scope finalized in this session.
+                  </p>
+                </div>
+
+                {/* Action points */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="size-6 rounded-md bg-primary/10 flex items-center justify-center">
+                      <CheckSquare className="size-3 text-primary" />
+                    </div>
+                    <span className="text-xs font-semibold text-foreground">Action Points</span>
+                    <Badge variant="secondary" className="text-[10px] h-4 px-1.5 ml-auto">
+                      {MOCK_ACTION_POINTS.length}
+                    </Badge>
+                  </div>
+                  <div className="space-y-1.5 pl-8">
+                    {MOCK_ACTION_POINTS.map((ap, i) => (
+                      <div
+                        key={i}
+                        className="flex items-start gap-2 p-2.5 rounded-lg bg-muted/50 border border-border/40"
+                      >
+                        <span className="mt-0.5 size-4 rounded-full border-2 border-primary/50 flex-shrink-0" />
+                        <div>
+                          <p className="text-[11px] text-foreground leading-snug">{ap.text}</p>
+                          <span className="text-[10px] text-primary/70 font-medium">@{ap.person}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* People */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <div className="size-6 rounded-md bg-primary/10 flex items-center justify-center">
+                      <Users className="size-3 text-primary" />
+                    </div>
+                    <span className="text-xs font-semibold text-foreground">People</span>
+                  </div>
+                  <div className="flex items-center gap-3 pl-8">
+                    {MOCK_PEOPLE.map((name) => (
+                      <div key={name} className="flex items-center gap-1.5">
+                        <div
+                          className="size-6 rounded-full flex items-center justify-center text-[9px] font-bold text-white"
+                          style={{ background: AVATAR_COLORS[name] ?? "#5865f2" }}
+                        >
+                          {name[0].toUpperCase()}
+                        </div>
+                        <span className="text-[11px] text-muted-foreground">{name}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Bottom shimmer line */}
+              <div className="h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Scroll hint */}
         <motion.button
           onClick={scrollToTool}
           initial={{ opacity: 0 }}
@@ -141,7 +277,7 @@ export default function Home() {
           className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-muted-foreground/50 hover:text-muted-foreground transition-colors cursor-pointer"
           aria-label="Scroll to tool"
         >
-          <span className="text-xs font-medium tracking-widest uppercase">Scroll</span>
+          <span className="text-xs font-medium tracking-widest uppercase">Try it</span>
           <motion.div
             animate={{ y: [0, 6, 0] }}
             transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
@@ -156,7 +292,7 @@ export default function Home() {
         ref={toolRef}
         className="min-h-[100dvh] bg-muted/30 border-t border-border py-20 px-6"
       >
-        <div className="max-w-3xl mx-auto flex flex-col gap-8">
+        <div className="max-w-5xl mx-auto flex flex-col gap-8">
 
           {/* Section header */}
           <div className="text-center space-y-2">
@@ -212,7 +348,7 @@ export default function Home() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   placeholder={PLACEHOLDER}
-                  className="min-h-[280px] resize-none border-0 rounded-none focus-visible:ring-0 bg-transparent p-5 font-mono text-sm placeholder:text-muted-foreground/40 leading-relaxed"
+                  className="min-h-[300px] resize-none border-0 rounded-none focus-visible:ring-0 bg-transparent p-5 font-mono text-sm placeholder:text-muted-foreground/40 leading-relaxed"
                   data-testid="input-messages"
                 />
                 <div className="flex items-center justify-between px-5 py-3.5 border-t border-border bg-muted/40">
