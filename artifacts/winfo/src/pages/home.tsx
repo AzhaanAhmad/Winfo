@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useAnalyzeMessages } from "@workspace/api-client-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Loader2,
   Sparkles,
-  MessageSquareDashed,
+  ArrowDown,
+  ChevronRight,
+  RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,160 +24,227 @@ const PLACEHOLDER = `[14:32] Sarah: Hey team, we need to finalize the Q3 roadmap
 export default function Home() {
   const [input, setInput] = useState("");
   const { toast } = useToast();
+  const toolRef = useRef<HTMLDivElement>(null);
   const analyzeMutation = useAnalyzeMessages();
+
+  const scrollToTool = () => {
+    toolRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const handleAnalyze = () => {
     if (!input.trim()) {
       toast({
         title: "No messages to analyze",
-        description: "Paste some chat messages into the input panel.",
+        description: "Paste some chat messages in the box above.",
         variant: "destructive",
       });
       return;
     }
-    analyzeMutation.mutate({ data: { messages: input } }, {
-      onError: (err) => {
-        toast({
-          title: "Analysis failed",
-          description: err.error ?? "An error occurred. Please try again.",
-          variant: "destructive",
-        });
-      },
-    });
+    analyzeMutation.mutate(
+      { data: { messages: input } },
+      {
+        onError: (err) => {
+          toast({
+            title: "Analysis failed",
+            description: err.error ?? "An error occurred. Please try again.",
+            variant: "destructive",
+          });
+        },
+      }
+    );
   };
 
   return (
-    <div className="min-h-[100dvh] bg-background flex flex-col">
-      {/* ── Header ── */}
-      <header className="border-b border-border bg-card/80 backdrop-blur sticky top-0 z-50">
-        <div className="max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="size-8 rounded-lg bg-primary flex items-center justify-center">
-              <Sparkles className="size-4 text-primary-foreground" />
+    <div className="min-h-[100dvh] bg-background text-foreground">
+
+      {/* ── Sticky nav ── */}
+      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
+        <div className="max-w-5xl mx-auto px-6 h-14 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="size-7 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+              <Sparkles className="size-3.5 text-primary-foreground" />
             </div>
-            <div>
-              <h1 className="font-bold text-base leading-none tracking-tight text-foreground">
-                Winfo{" "}
-                <span className="font-normal text-muted-foreground text-sm">
-                  (What's the Info)
-                </span>
-              </h1>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Turn unread messages into structured decisions
-              </p>
-            </div>
+            <span className="font-bold text-sm tracking-tight">Winfo</span>
           </div>
-          {analyzeMutation.data && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => analyzeMutation.reset()}
-              data-testid="button-clear-results"
-            >
-              Clear results
-            </Button>
-          )}
+          <Button size="sm" variant="outline" onClick={scrollToTool} className="gap-1.5 text-xs">
+            Try Now
+            <ChevronRight className="size-3" />
+          </Button>
         </div>
-      </header>
+      </nav>
 
-      {/* ── Main two-panel layout ── */}
-      <main className="flex-1 max-w-[1400px] mx-auto w-full px-6 py-6 grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-6 items-start">
+      {/* ── Hero section — full viewport height ── */}
+      <section className="min-h-[100dvh] flex flex-col items-center justify-center text-center px-6 relative">
+        {/* Background glow */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-primary/5 blur-3xl" />
+        </div>
 
-        {/* ── Left Panel: Input ── */}
-        <div className="flex flex-col gap-4 lg:sticky lg:top-24">
-          <div>
-            <h2 className="text-sm font-semibold text-foreground mb-0.5">Paste messages</h2>
-            <p className="text-xs text-muted-foreground">
-              Paste raw chat logs from Discord, Slack, or any platform.
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          className="relative max-w-3xl mx-auto space-y-6"
+        >
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/30 bg-primary/5 text-primary text-xs font-medium">
+            <Sparkles className="size-3" />
+            AI-powered chat intelligence
+          </div>
+
+          {/* Title */}
+          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.05]">
+            Winfo
+            <br />
+            <span className="text-primary">What's the Info</span>
+          </h1>
+
+          {/* Subtitle */}
+          <p className="text-xl sm:text-2xl text-muted-foreground font-medium max-w-xl mx-auto leading-snug">
+            Turn unread messages into structured decisions.
+          </p>
+
+          {/* Description */}
+          <p className="text-base text-muted-foreground/70 max-w-lg mx-auto leading-relaxed">
+            Paste raw chat logs from Discord, Slack, or any platform. Winfo
+            instantly surfaces your summary, action points, and the key people
+            driving the conversation.
+          </p>
+
+          {/* CTA */}
+          <div className="flex items-center justify-center gap-3 pt-2">
+            <Button
+              size="lg"
+              onClick={scrollToTool}
+              className="gap-2 rounded-full px-8 shadow-lg shadow-primary/20"
+              data-testid="button-try-now"
+            >
+              Try Now
+              <ChevronRight className="size-4" />
+            </Button>
+          </div>
+        </motion.div>
+
+        {/* Scroll hint */}
+        <motion.button
+          onClick={scrollToTool}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.2, duration: 0.6 }}
+          className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-muted-foreground/50 hover:text-muted-foreground transition-colors cursor-pointer"
+          aria-label="Scroll to tool"
+        >
+          <span className="text-xs font-medium tracking-widest uppercase">Scroll</span>
+          <motion.div
+            animate={{ y: [0, 6, 0] }}
+            transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
+          >
+            <ArrowDown className="size-4" />
+          </motion.div>
+        </motion.button>
+      </section>
+
+      {/* ── Tool section ── */}
+      <section
+        ref={toolRef}
+        className="min-h-[100dvh] bg-muted/30 border-t border-border py-20 px-6"
+      >
+        <div className="max-w-3xl mx-auto flex flex-col gap-10">
+
+          {/* Section header */}
+          <div className="text-center space-y-2">
+            <h2 className="text-3xl font-bold tracking-tight">Analyze your messages</h2>
+            <p className="text-muted-foreground text-sm">
+              Paste any chat log below and click Summarize — results appear instantly.
             </p>
           </div>
 
-          <div className="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+          {/* Input box */}
+          <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={PLACEHOLDER}
-              className="min-h-[420px] resize-none border-0 rounded-none focus-visible:ring-0 bg-transparent p-4 font-mono text-sm placeholder:text-muted-foreground/40 leading-relaxed"
+              className="min-h-[280px] resize-none border-0 rounded-none focus-visible:ring-0 bg-transparent p-5 font-mono text-sm placeholder:text-muted-foreground/40 leading-relaxed"
               data-testid="input-messages"
             />
-            <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-muted/30">
+            <div className="flex items-center justify-between px-5 py-3.5 border-t border-border bg-muted/40">
               <span className="text-xs text-muted-foreground tabular-nums">
                 {input.length} characters
               </span>
-              <Button
-                onClick={handleAnalyze}
-                disabled={analyzeMutation.isPending || !input.trim()}
-                size="sm"
-                className="gap-2"
-                data-testid="button-summarize"
-              >
-                {analyzeMutation.isPending ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin" />
-                    Analyzing…
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="size-3.5" />
-                    Summarize
-                  </>
+              <div className="flex items-center gap-2">
+                {(analyzeMutation.data || analyzeMutation.isPending) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs gap-1.5"
+                    onClick={() => { analyzeMutation.reset(); setInput(""); }}
+                    data-testid="button-reset"
+                  >
+                    <RotateCcw className="size-3" />
+                    Reset
+                  </Button>
                 )}
-              </Button>
+                <Button
+                  onClick={handleAnalyze}
+                  disabled={analyzeMutation.isPending || !input.trim()}
+                  size="sm"
+                  className="gap-2"
+                  data-testid="button-summarize"
+                >
+                  {analyzeMutation.isPending ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      Analyzing…
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="size-3.5" />
+                      Summarize
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
           </div>
 
-          <p className="text-xs text-muted-foreground text-center">
-            AI will extract a summary, action points, and key people.
-          </p>
-        </div>
-
-        {/* ── Right Panel: Results ── */}
-        <div className="min-h-[200px]">
+          {/* Results */}
           <AnimatePresence mode="wait">
-            {analyzeMutation.isPending ? (
+            {analyzeMutation.isPending && (
               <motion.div
                 key="loading"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex flex-col items-center justify-center gap-4 py-32 text-muted-foreground"
-              >
-                <Loader2 className="size-8 animate-spin text-primary" />
-                <p className="text-sm font-medium">Analyzing your messages…</p>
-                <p className="text-xs text-muted-foreground/60">This usually takes a few seconds</p>
-              </motion.div>
-            ) : analyzeMutation.data ? (
-              <motion.div
-                key="results"
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground"
+              >
+                <Loader2 className="size-8 animate-spin text-primary" />
+                <p className="text-sm font-medium">Analyzing your messages…</p>
+                <p className="text-xs opacity-60">This usually takes a few seconds</p>
+              </motion.div>
+            )}
+
+            {analyzeMutation.data && !analyzeMutation.isPending && (
+              <motion.div
+                key="results"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
               >
                 <ResultsDashboard data={analyzeMutation.data} />
-              </motion.div>
-            ) : (
-              <motion.div
-                key="empty"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex flex-col items-center justify-center gap-4 py-32 text-center"
-              >
-                <div className="size-14 rounded-2xl bg-muted flex items-center justify-center">
-                  <MessageSquareDashed className="size-7 text-muted-foreground/50" />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-sm font-medium text-foreground">No analysis yet</p>
-                  <p className="text-xs text-muted-foreground max-w-xs">
-                    Paste your chat messages on the left and click Summarize to see your dashboard.
-                  </p>
-                </div>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
-      </main>
+      </section>
+
+      {/* ── Footer ── */}
+      <footer className="border-t border-border py-8 text-center">
+        <p className="text-xs text-muted-foreground">
+          Winfo &mdash; Turn unread messages into structured decisions.
+        </p>
+      </footer>
     </div>
   );
 }
