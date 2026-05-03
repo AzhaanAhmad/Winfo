@@ -7,10 +7,13 @@ import {
   ArrowDown,
   ChevronRight,
   RotateCcw,
+  MessageSquare,
+  Hash,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ResultsDashboard } from "@/components/results-dashboard";
+import { DiscordWindow } from "@/components/discord-window";
 import { useToast } from "@/hooks/use-toast";
 
 const PLACEHOLDER = `[14:32] Sarah: Hey team, we need to finalize the Q3 roadmap by Friday.
@@ -21,8 +24,11 @@ const PLACEHOLDER = `[14:32] Sarah: Hey team, we need to finalize the Q3 roadmap
 [14:45] Mike: I can set that up. Should I invite the design team too?
 [14:47] Sarah: Yes, definitely include design. Let's aim for Tuesday at 2pm.`;
 
+type InputMode = "plain" | "discord";
+
 export default function Home() {
   const [input, setInput] = useState("");
+  const [inputMode, setInputMode] = useState<InputMode>("plain");
   const { toast } = useToast();
   const toolRef = useRef<HTMLDivElement>(null);
   const analyzeMutation = useAnalyzeMessages();
@@ -35,7 +41,10 @@ export default function Home() {
     if (!input.trim()) {
       toast({
         title: "No messages to analyze",
-        description: "Paste some chat messages in the box above.",
+        description:
+          inputMode === "discord"
+            ? "Paste chat messages into the Discord window first."
+            : "Paste some chat messages in the box above.",
         variant: "destructive",
       });
       return;
@@ -52,6 +61,11 @@ export default function Home() {
         },
       }
     );
+  };
+
+  const handleReset = () => {
+    analyzeMutation.reset();
+    setInput("");
   };
 
   return (
@@ -73,9 +87,8 @@ export default function Home() {
         </div>
       </nav>
 
-      {/* ── Hero section — full viewport height ── */}
+      {/* ── Hero section ── */}
       <section className="min-h-[100dvh] flex flex-col items-center justify-center text-center px-6 relative">
-        {/* Background glow */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-primary/5 blur-3xl" />
         </div>
@@ -86,32 +99,27 @@ export default function Home() {
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
           className="relative max-w-3xl mx-auto space-y-6"
         >
-          {/* Badge */}
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/30 bg-primary/5 text-primary text-xs font-medium">
             <Sparkles className="size-3" />
             AI-powered chat intelligence
           </div>
 
-          {/* Title */}
           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.05]">
             Winfo
             <br />
             <span className="text-primary">What's the Info</span>
           </h1>
 
-          {/* Subtitle */}
           <p className="text-xl sm:text-2xl text-muted-foreground font-medium max-w-xl mx-auto leading-snug">
             Turn unread messages into structured decisions.
           </p>
 
-          {/* Description */}
           <p className="text-base text-muted-foreground/70 max-w-lg mx-auto leading-relaxed">
             Paste raw chat logs from Discord, Slack, or any platform. Winfo
             instantly surfaces your summary, action points, and the key people
             driving the conversation.
           </p>
 
-          {/* CTA */}
           <div className="flex items-center justify-center gap-3 pt-2">
             <Button
               size="lg"
@@ -125,7 +133,6 @@ export default function Home() {
           </div>
         </motion.div>
 
-        {/* Scroll hint */}
         <motion.button
           onClick={scrollToTool}
           initial={{ opacity: 0 }}
@@ -149,66 +156,161 @@ export default function Home() {
         ref={toolRef}
         className="min-h-[100dvh] bg-muted/30 border-t border-border py-20 px-6"
       >
-        <div className="max-w-3xl mx-auto flex flex-col gap-10">
+        <div className="max-w-3xl mx-auto flex flex-col gap-8">
 
           {/* Section header */}
           <div className="text-center space-y-2">
             <h2 className="text-3xl font-bold tracking-tight">Analyze your messages</h2>
             <p className="text-muted-foreground text-sm">
-              Paste any chat log below and click Summarize — results appear instantly.
+              Paste any chat log and click Summarize — results appear instantly.
             </p>
           </div>
 
-          {/* Input box */}
-          <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={PLACEHOLDER}
-              className="min-h-[280px] resize-none border-0 rounded-none focus-visible:ring-0 bg-transparent p-5 font-mono text-sm placeholder:text-muted-foreground/40 leading-relaxed"
-              data-testid="input-messages"
-            />
-            <div className="flex items-center justify-between px-5 py-3.5 border-t border-border bg-muted/40">
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {input.length} characters
+          {/* ── Mode toggle ── */}
+          <div className="flex items-center justify-center gap-1 p-1 rounded-xl bg-muted border border-border self-center">
+            <button
+              onClick={() => setInputMode("plain")}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                inputMode === "plain"
+                  ? "bg-card text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+              data-testid="mode-plain"
+            >
+              <MessageSquare className="size-3.5" />
+              Plain Text
+            </button>
+            <button
+              onClick={() => setInputMode("discord")}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                inputMode === "discord"
+                  ? "bg-[#5865f2] text-white shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+              data-testid="mode-discord"
+            >
+              <Hash className="size-3.5" />
+              Discord Mode
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/20 font-semibold leading-none">
+                SIM
               </span>
-              <div className="flex items-center gap-2">
-                {(analyzeMutation.data || analyzeMutation.isPending) && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-xs gap-1.5"
-                    onClick={() => { analyzeMutation.reset(); setInput(""); }}
-                    data-testid="button-reset"
-                  >
-                    <RotateCcw className="size-3" />
-                    Reset
-                  </Button>
-                )}
-                <Button
-                  onClick={handleAnalyze}
-                  disabled={analyzeMutation.isPending || !input.trim()}
-                  size="sm"
-                  className="gap-2"
-                  data-testid="button-summarize"
-                >
-                  {analyzeMutation.isPending ? (
-                    <>
-                      <Loader2 className="size-3.5 animate-spin" />
-                      Analyzing…
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="size-3.5" />
-                      Summarize
-                    </>
-                  )}
-                </Button>
-              </div>
-            </div>
+            </button>
           </div>
 
-          {/* Results */}
+          {/* ── Input area ── */}
+          <AnimatePresence mode="wait">
+            {inputMode === "plain" ? (
+              <motion.div
+                key="plain"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden"
+              >
+                <Textarea
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder={PLACEHOLDER}
+                  className="min-h-[280px] resize-none border-0 rounded-none focus-visible:ring-0 bg-transparent p-5 font-mono text-sm placeholder:text-muted-foreground/40 leading-relaxed"
+                  data-testid="input-messages"
+                />
+                <div className="flex items-center justify-between px-5 py-3.5 border-t border-border bg-muted/40">
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {input.length} characters
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {(analyzeMutation.data || analyzeMutation.isPending) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-xs gap-1.5"
+                        onClick={handleReset}
+                        data-testid="button-reset"
+                      >
+                        <RotateCcw className="size-3" />
+                        Reset
+                      </Button>
+                    )}
+                    <Button
+                      onClick={handleAnalyze}
+                      disabled={analyzeMutation.isPending || !input.trim()}
+                      size="sm"
+                      className="gap-2"
+                      data-testid="button-summarize"
+                    >
+                      {analyzeMutation.isPending ? (
+                        <>
+                          <Loader2 className="size-3.5 animate-spin" />
+                          Analyzing…
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="size-3.5" />
+                          Summarize
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="discord"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="flex flex-col gap-3"
+              >
+                <DiscordWindow onTextChange={setInput} />
+
+                {/* Analyze bar below the Discord window */}
+                <div className="flex items-center justify-between px-4 py-3 rounded-xl border border-border bg-card">
+                  <span className="text-xs text-muted-foreground">
+                    {input.trim()
+                      ? `${input.split("\n").filter(Boolean).length} message${input.split("\n").filter(Boolean).length !== 1 ? "s" : ""} ready to analyze`
+                      : "Paste messages into the Discord window above"}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    {(analyzeMutation.data || analyzeMutation.isPending) && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-xs gap-1.5"
+                        onClick={handleReset}
+                        data-testid="button-reset-discord"
+                      >
+                        <RotateCcw className="size-3" />
+                        Reset
+                      </Button>
+                    )}
+                    <Button
+                      onClick={handleAnalyze}
+                      disabled={analyzeMutation.isPending || !input.trim()}
+                      size="sm"
+                      className="gap-2 bg-[#5865f2] hover:bg-[#4752c4] text-white"
+                      data-testid="button-summarize-discord"
+                    >
+                      {analyzeMutation.isPending ? (
+                        <>
+                          <Loader2 className="size-3.5 animate-spin" />
+                          Analyzing…
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="size-3.5" />
+                          Analyze with Winfo
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* ── Results ── */}
           <AnimatePresence mode="wait">
             {analyzeMutation.isPending && (
               <motion.div
