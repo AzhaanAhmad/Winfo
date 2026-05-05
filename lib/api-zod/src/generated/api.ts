@@ -25,6 +25,9 @@ export const AnalyzeMessagesBody = zod.object({
 
 export const AnalyzeMessagesResponse = zod.object({
   summary: zod.string(),
+  bulletSummary: zod
+    .array(zod.string())
+    .describe("Key points as concise bullet points (4-6 items)"),
   actionPoints: zod.array(
     zod.object({
       text: zod.string(),

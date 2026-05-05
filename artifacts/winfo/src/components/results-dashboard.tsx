@@ -11,6 +11,8 @@ import {
   Eye,
   MessageSquare,
   X,
+  List,
+  AlignLeft,
 } from "lucide-react";
 import { AnalysisResult } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,10 +55,13 @@ function avatarClass(name: string) {
   return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
 }
 
+type SummaryTab = "paragraph" | "bullet";
+
 export function ResultsDashboard({ data }: ResultsDashboardProps) {
   const [focusMode, setFocusMode] = useState(false);
   const [personFilter, setPersonFilter] = useState("all");
   const [timeFilter, setTimeFilter] = useState<TimeFilter>("all");
+  const [summaryTab, setSummaryTab] = useState<SummaryTab>("paragraph");
 
   const isPersonFiltered = personFilter !== "all";
 
@@ -241,20 +246,73 @@ export function ResultsDashboard({ data }: ResultsDashboardProps) {
           <motion.div custom={0} variants={cardVariants} initial="hidden" animate="show">
             <Card className="border-border shadow-sm">
               <CardHeader className="pb-3 pt-5 px-5">
-                <CardTitle className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                  <div className="size-7 rounded-md bg-primary/10 flex items-center justify-center">
-                    <FileText className="size-3.5 text-primary" />
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                    <div className="size-7 rounded-md bg-primary/10 flex items-center justify-center">
+                      <FileText className="size-3.5 text-primary" />
+                    </div>
+                    Summary
+                  </CardTitle>
+                  {/* Tab toggle */}
+                  <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-muted border border-border">
+                    <button
+                      onClick={() => setSummaryTab("paragraph")}
+                      className={`flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-medium transition-all ${
+                        summaryTab === "paragraph"
+                          ? "bg-background text-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <AlignLeft className="size-3" />
+                      Paragraph
+                    </button>
+                    <button
+                      onClick={() => setSummaryTab("bullet")}
+                      className={`flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-medium transition-all ${
+                        summaryTab === "bullet"
+                          ? "bg-background text-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <List className="size-3" />
+                      Bullets
+                    </button>
                   </div>
-                  Summary
-                </CardTitle>
+                </div>
               </CardHeader>
               <CardContent className="px-5 pb-5">
-                <p
-                  className="text-sm text-foreground/90 leading-relaxed"
-                  data-testid="summary-text"
-                >
-                  {data.summary}
-                </p>
+                <AnimatePresence mode="wait">
+                  {summaryTab === "paragraph" ? (
+                    <motion.p
+                      key="paragraph"
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.2 }}
+                      className="text-sm text-foreground/90 leading-relaxed"
+                      data-testid="summary-text"
+                    >
+                      {data.summary}
+                    </motion.p>
+                  ) : (
+                    <motion.ul
+                      key="bullets"
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.2 }}
+                      className="space-y-2"
+                      data-testid="bullet-summary"
+                    >
+                      {(data.bulletSummary ?? []).map((point, i) => (
+                        <li key={i} className="flex items-start gap-2.5 text-sm text-foreground/90">
+                          <span className="mt-1.5 size-1.5 rounded-full bg-primary flex-shrink-0" />
+                          <span className="leading-relaxed">{point}</span>
+                        </li>
+                      ))}
+                    </motion.ul>
+                  )}
+                </AnimatePresence>
               </CardContent>
             </Card>
           </motion.div>

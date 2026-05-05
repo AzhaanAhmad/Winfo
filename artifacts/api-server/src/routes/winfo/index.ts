@@ -20,9 +20,10 @@ router.post("/winfo/analyze", async (req, res): Promise<void> => {
 
   const systemPrompt = `You are an expert at analyzing chat conversations. Given raw chat messages (which may be from Discord, Slack, or other platforms), you will:
 1. Write a concise summary paragraph of the conversation
-2. Extract clear action points (things that need to be done, decisions made, or follow-ups needed)
-3. Identify key people mentioned in the conversation
-4. Parse individual messages with their authors and timestamps if present
+2. Write 4-6 bullet points capturing the key ideas and updates from the conversation (each bullet should be short and punchy — no long sentences)
+3. Extract clear action points (things that need to be done, decisions made, or follow-ups needed)
+4. Identify key people mentioned in the conversation
+5. Parse individual messages with their authors and timestamps if present
 
 For timestamps, parse any timestamp format you find (e.g., "[10:30]", "10:30 AM", "2024-01-15 10:30", etc.) and normalize them to ISO-8601 strings. If no timestamp is present, use null.
 
@@ -31,6 +32,7 @@ For action points, identify which person is responsible if mentioned, and includ
 Respond ONLY with a valid JSON object matching this exact structure:
 {
   "summary": "string - concise paragraph summarizing the conversation",
+  "bulletSummary": ["string - key point 1", "string - key point 2", "...up to 6 items"],
   "actionPoints": [
     {
       "text": "string - the action point",

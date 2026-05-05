@@ -40,6 +40,8 @@ export interface MessageEntry {
 
 export interface AnalysisResult {
   summary: string;
+  /** Key points as concise bullet points (4-6 items) */
+  bulletSummary: string[];
   actionPoints: ActionPoint[];
   people: Person[];
   messages: MessageEntry[];

@@ -122,6 +122,11 @@ components:
       properties:
         summary:
           type: string
+        bulletSummary:
+          type: array
+          items:
+            type: string
+          description: Key points as concise bullet points (4-6 items)
         actionPoints:
           type: array
           items:
@@ -138,6 +143,7 @@ components:
           type: string
       required:
         - summary
+        - bulletSummary
         - actionPoints
         - people
         - messages
