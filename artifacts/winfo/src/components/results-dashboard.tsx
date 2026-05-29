@@ -13,7 +13,17 @@ import {
   X,
   List,
   AlignLeft,
+  BarChart2,
 } from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  Cell,
+} from "recharts";
 import { AnalysisResult } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -447,7 +457,64 @@ export function ResultsDashboard({ data }: ResultsDashboardProps) {
           </Card>
         </motion.div>
 
-        {/* 4. People — hidden in focus mode; filtered to selected person when active */}
+        {/* 4. Message Activity Chart — hidden in focus mode and when filtered */}
+        {!focusMode && !isPersonFiltered && data.people.length > 1 && (
+          <motion.div custom={2} variants={cardVariants} initial="hidden" animate="show">
+            <Card className="border-border shadow-sm">
+              <CardHeader className="pb-3 pt-5 px-5">
+                <CardTitle className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                  <div className="size-7 rounded-md bg-primary/10 flex items-center justify-center">
+                    <BarChart2 className="size-3.5 text-primary" />
+                  </div>
+                  Message Activity
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-5 pb-5">
+                <ResponsiveContainer width="100%" height={150}>
+                  <BarChart
+                    data={data.people}
+                    barSize={36}
+                    margin={{ top: 4, right: 4, left: -28, bottom: 0 }}
+                  >
+                    <XAxis
+                      dataKey="name"
+                      tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+                      axisLine={false}
+                      tickLine={false}
+                      allowDecimals={false}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        background: "hsl(var(--card))",
+                        border: "1px solid hsl(var(--border))",
+                        borderRadius: 8,
+                        fontSize: 12,
+                        color: "hsl(var(--foreground))",
+                      }}
+                      cursor={{ fill: "hsl(var(--muted))", opacity: 0.5 }}
+                      formatter={(val: number) => [val, "messages"]}
+                    />
+                    <Bar dataKey="messageCount" radius={[4, 4, 0, 0]}>
+                      {data.people.map((_, i) => (
+                        <Cell
+                          key={i}
+                          fill={`hsl(var(--primary) / ${Math.min(0.4 + i * 0.18, 1).toFixed(2)})`}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
+        {/* 5. People — hidden in focus mode; filtered to selected person when active */}
         {!focusMode && (
           <motion.div custom={2} variants={cardVariants} initial="hidden" animate="show">
             <Card className="border-border shadow-sm">
